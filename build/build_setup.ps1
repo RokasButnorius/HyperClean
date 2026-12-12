@@ -83,4 +83,52 @@ Write-Host "Building setup..."
 if ($LASTEXITCODE -ne 0) { throw "setup build failed" }
 
 $setup = Get-Item release\HyperClean-Setup.exe
-Write-Host ("Done: {0} ({1:N1} MB)" -f $setup.FullName, ($setup.Length / 1MB))
+Write-Host ("Setup: {0} ({1:N1} MB)" -f $setup.FullName, ($setup.Length / 1MB))
+
+# ---- portable zip ----
+Write-Host "Building portable zip..."
+$portable = Join-Path $root "build\portable"
+Remove-Item $portable -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force (Join-Path $portable "app") | Out-Null
+New-Item -ItemType Directory -Force (Join-Path $portable "python") | Out-Null
+
+Copy-Item (Join-Path $payload "app\*") (Join-Path $portable "app") -Recurse -Force
+$portableApp = Join-Path $portable "app"
+foreach ($name in @("HyperClean.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll")) {
+    Remove-Item (Join-Path $portableApp $name) -Force -ErrorAction SilentlyContinue
+}
+Copy-Item (Join-Path $payload "python\*") (Join-Path $portable "python") -Recurse -Force
+Copy-Item HyperClean.exe,app.ico,Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.WinForms.dll,WebView2Loader.dll $portable -Force
+Copy-Item LICENSE,PRIVACY.md $portable -Force
+
+@"
+HyperClean 1.0.0 - Portable
+===========================
+
+1. Run HyperClean.exe. Nothing is installed and no administrator rights are needed.
+2. Keep the whole folder together; you can move it anywhere.
+3. Settings and logs live in %LOCALAPPDATA%\HyperClean. Delete that folder to reset.
+
+Requires Windows 10/11 64-bit and the Microsoft WebView2 Runtime (included with Windows 11).
+
+MIT License, Copyright (c) 2026 rokasbutnorius. See LICENSE and PRIVACY.md.
+"@ | Set-Content (Join-Path $portable "README.txt") -Encoding UTF8
+
+$portableZip = Join-Path $release "HyperClean-Portable.zip"
+Remove-Item $portableZip -Force -ErrorAction SilentlyContinue
+[System.IO.Compression.ZipFile]::CreateFromDirectory(
+    $portable, $portableZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+# ---- checksums ----
+$setupHash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
+$portableHash = (Get-FileHash $portableZip -Algorithm SHA256).Hash
+@(
+    "SHA256  $setupHash  HyperClean-Setup.exe",
+    "SHA256  $portableHash  HyperClean-Portable.zip"
+) | Set-Content (Join-Path $release "CHECKSUMS.txt") -Encoding ASCII
+
+$portableItem = Get-Item $portableZip
+Write-Host ("Portable: {0} ({1:N1} MB)" -f $portableItem.FullName, ($portableItem.Length / 1MB))
+Write-Output "SHA256 setup   : $setupHash"
+Write-Output "SHA256 portable: $portableHash"
+

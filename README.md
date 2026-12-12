@@ -1,26 +1,33 @@
 # HyperClean 1.0
 
+[![Build](https://github.com/RokasButnorius/HyperClean/actions/workflows/build.yml/badge.svg)](https://github.com/RokasButnorius/HyperClean/actions/workflows/build.yml)
+
 A native Windows care app with a HyperOS-style interface: memory boost, unused-app removal,
 big/old file clean-up and system junk cleaning. Local only — no accounts, no telemetry.
 
 ![HyperClean](web/icon.png)
 
-## Install
+## Download
 
-1. Run **`release\HyperClean-Setup.exe`**.
-2. It installs for your Windows account (no administrator rights needed), adds a Start-menu
-   shortcut and a desktop shortcut.
-3. Open **HyperClean** and use the tabs.
+**[Latest release](https://github.com/RokasButnorius/HyperClean/releases/latest)** — every file
+in the release is compiled from this repository by the public GitHub Actions workflow.
 
-The installer bundles its own Python runtime, so Python does not need to be installed. It uses
+- **`HyperClean-Setup.exe`** — installs for the current Windows account, adds Start-menu and
+  desktop shortcuts, and registers an uninstaller. No administrator rights needed.
+- **`HyperClean-Portable.zip`** — unzip anywhere, run `HyperClean.exe`. Nothing is installed.
+- **`CHECKSUMS.txt`** — SHA-256 hashes for both files.
+
+Both builds bundle their own Python runtime, so Python does not need to be installed. They use
 Microsoft WebView2 for the window; Windows 11 already includes it.
 
-**Uninstall:** Settings → Apps → HyperClean, or run
-`%LOCALAPPDATA%\Programs\HyperClean\Uninstall.exe`. Removing it does not touch your personal
-files or the Recycle Bin.
+The binaries are not code-signed, so Windows SmartScreen may warn on first run.
+Choose **More info → Run anyway**, or build it yourself from source (below).
+The GitHub Actions run also publishes a signed build provenance attestation that can be
+checked with `gh attestation verify HyperClean-Setup.exe --repo RokasButnorius/HyperClean`.
 
-The installer is not code-signed, so Windows SmartScreen may warn on a fresh download.
-Choose **More info → Run anyway**.
+**Uninstall (installed build):** Settings → Apps → HyperClean, or run
+`%LOCALAPPDATA%\Programs\HyperClean\Uninstall.exe`. Personal files and the Recycle Bin are
+never touched.
 
 ## What it does
 
@@ -70,6 +77,19 @@ Choose **More info → Run anyway**.
 - **MIT License**, Copyright (c) 2026 **rokasbutnorius** — see `LICENSE`.
 - **Privacy policy** — see `PRIVACY.md`. Both are also available from the app's footer.
 
+## Verify a download
+
+```powershell
+Get-FileHash .\HyperClean-Setup.exe -Algorithm SHA256
+Get-Content .\CHECKSUMS.txt
+```
+
+CI-built releases also carry a GitHub build provenance attestation:
+
+```powershell
+gh attestation verify .\HyperClean-Setup.exe --repo RokasButnorius/HyperClean
+```
+
 ## Build from source
 
 ```powershell
@@ -78,24 +98,24 @@ python app.py --dev           # no auto-shutdown
 python app.py --no-browser --print-url
 ```
 
-Rebuild the native window host and the installer:
+Rebuild everything locally (installer + portable zip + checksums):
 
 ```powershell
-csc /target:winexe /platform:x64 /win32icon:app.ico /win32manifest:native\app.manifest `
-    /out:HyperClean.exe /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-    /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll `
-    native\HyperCleanHost.cs native\AssemblyInfo.cs
-
 powershell -ExecutionPolicy Bypass -File build\build_setup.ps1
 ```
 
-`build_setup.ps1` downloads the embeddable Python runtime, rebuilds the uninstaller and native
-host, zips the payload and produces `release\HyperClean-Setup.exe`.
+The same command runs in GitHub Actions on every push. `build_setup.ps1` downloads the
+embeddable Python runtime, rebuilds the native host and uninstaller, stages the payload, and
+writes `release\HyperClean-Setup.exe`, `release\HyperClean-Portable.zip` and
+`release\CHECKSUMS.txt`.
 
 ## Files
 
 ```
+.github/workflows/build.yml    CI build + release workflow
 release/HyperClean-Setup.exe   one-file installer (bundled Python + app)
+release/HyperClean-Portable.zip  portable build
+release/CHECKSUMS.txt          SHA-256 hashes
 app.py                         local server, API and browser fallback launcher
 backend/ram.py                 memory reporting, working-set trim, standby purge
 backend/apps.py                registry inventory, usage heuristics, uninstall runner
@@ -105,6 +125,6 @@ backend/util.py                small Windows helpers
 web/                           interface (HTML/CSS/JS)
 native/                        C# WebView2 host, installer, uninstaller
 tools/                         icon generator, self-test, window capture helper
-build/build_setup.ps1          installer build script
+build/build_setup.ps1          installer + portable build script
 LICENSE, PRIVACY.md            legal
 ```

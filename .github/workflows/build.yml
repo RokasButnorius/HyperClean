@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  attestations: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Cache embedded Python
+        uses: actions/cache@v4
+        with:
+          path: build/python-cache
+          key: python-embed-3.12.10
+
+      - name: Build installer and portable zip
+        shell: powershell
+        run: .\build\build_setup.ps1
+
+      - name: Show checksums
+        shell: powershell
+        run: Get-Content release\CHECKSUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperClean-${{ github.sha }}
+          path: |
+            release/HyperClean-Setup.exe
+            release/HyperClean-Portable.zip
+            release/CHECKSUMS.txt
+          if-no-files-found: error
+
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/HyperClean-Setup.exe
+            release/HyperClean-Portable.zip
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/HyperClean-Setup.exe
+            release/HyperClean-Portable.zip
+            release/CHECKSUMS.txt
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -3,6 +3,7 @@ __pycache__/
 build/payload/
 build/payload.zip
 build/python-cache/
+build/portable/
 build/Uninstall.exe
 build/*.log
 *.log

@@ -30,7 +30,7 @@ namespace HyperClean
                 {
                     throw new Exception(
                         "The local HyperClean service did not start.\n\n" +
-                        "Check that Python 3 is installed and that " + Path.Combine(baseDir, "app.py") + " still exists.\n\n" +
+                        "The bundled Python runtime or app files may be missing. Reinstall HyperClean and try again.\n\n" +
                         "Log: " + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperClean", "hyperclean.log"));
                 }
                 Application.Run(new MainForm("http://127.0.0.1:" + port + "/", server, portFile));
@@ -51,20 +51,44 @@ namespace HyperClean
             string appPy = Path.Combine(baseDir, "app.py");
             if (!File.Exists(appPy))
             {
-                throw new Exception("app.py was not found next to HyperClean.exe.");
+                string nested = Path.Combine(baseDir, "app", "app.py");
+                if (File.Exists(nested)) appPy = nested;
+            }
+            if (!File.Exists(appPy))
+            {
+                throw new Exception("app.py was not found next to HyperClean.exe or in the app folder.");
             }
 
             ProcessStartInfo info = new ProcessStartInfo();
-            info.FileName = FindPython();
+            info.FileName = FindPython(baseDir);
             info.Arguments = "\"" + appPy + "\" --no-browser --port 0 --port-file \"" + portFile + "\"";
-            info.WorkingDirectory = baseDir;
+            info.WorkingDirectory = Path.GetDirectoryName(appPy);
             info.UseShellExecute = false;
             info.CreateNoWindow = true;
             return Process.Start(info);
         }
 
-        private static string FindPython()
+        private static string FindPython(string baseDir)
         {
+            string[] localDirs = new string[]
+            {
+                Path.Combine(baseDir, "python"),
+                Path.GetFullPath(Path.Combine(baseDir, "..", "python"))
+            };
+            string[] localNames = new string[] { "pythonw.exe", "python.exe" };
+            for (int d = 0; d < localDirs.Length; d++)
+            {
+                for (int n = 0; n < localNames.Length; n++)
+                {
+                    try
+                    {
+                        string candidate = Path.Combine(localDirs[d], localNames[n]);
+                        if (File.Exists(candidate)) return candidate;
+                    }
+                    catch { }
+                }
+            }
+
             string path = Environment.GetEnvironmentVariable("PATH");
             if (path != null)
             {
