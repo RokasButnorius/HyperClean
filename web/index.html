@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperClean</title>
+<link rel="icon" type="image/png" sizes="256x256" href="icon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span data-icon="sparkle"></span></div>
+      <div class="brand-text">
+        <strong>HyperClean</strong>
+        <span>Windows care</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="chip chip-muted" id="adminChip" hidden></span>
+      <button class="icon-btn" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+    </div>
+  </header>
+
+  <section class="hello">
+    <h1 id="greeting">Hello</h1>
+    <p class="muted" id="deviceLine">Getting your PC ready…</p>
+  </section>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab active" data-tab="overview"><span data-icon="home"></span>Overview</button>
+    <button class="tab" data-tab="ram"><span data-icon="chip"></span>Memory</button>
+    <button class="tab" data-tab="apps"><span data-icon="grid"></span>Apps<span class="tab-badge" id="appsBadge" hidden></span></button>
+    <button class="tab" data-tab="files"><span data-icon="folder"></span>Files</button>
+    <button class="tab" data-tab="cleanup"><span data-icon="broom"></span>Cleanup</button>
+  </nav>
+
+  <div class="admin-banner" id="adminBanner" hidden>
+    <span data-icon="shield"></span>
+    <p><b>More power with administrator rights.</b> Deep system cleaning and silent uninstall need elevation.</p>
+    <button class="btn btn-soft sm" id="elevateBtn">Restart as admin</button>
+    <button class="icon-btn ghost sm" id="dismissBanner" aria-label="Dismiss">×</button>
+  </div>
+
+  <main>
+    <!-- ============================ OVERVIEW ============================ -->
+    <section class="page active" data-page="overview">
+      <div class="hero card">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <span class="eyebrow light">Memory</span>
+          <div class="hero-big"><b id="heroFree">—</b><span>free</span></div>
+          <p class="hero-sub"><span id="heroUsed">—</span> of <span id="heroTotal">—</span> in use</p>
+          <div class="hero-actions">
+            <button class="btn btn-light" id="boostBtn"><span data-icon="sparkle"></span>Boost memory</button>
+            <button class="btn btn-ghost-light" id="fullCleanBtn">Full clean</button>
+          </div>
+        </div>
+        <div class="hero-ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="heroRingGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#dbe6ff"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-track light" cx="100" cy="100" r="84"/>
+            <circle class="ring-progress" id="heroRing" cx="100" cy="100" r="84" stroke="url(#heroRingGrad)"/>
+          </svg>
+          <div class="ring-label light"><b id="heroPct">—</b><span>used</span></div>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <button class="tile card" data-goto="ram">
+          <span class="tile-icon tint-blue"><span data-icon="chip"></span></span>
+          <span class="tile-body">
+            <span class="tile-label">Memory</span>
+            <b id="tileRam">—</b>
+            <span class="tile-sub" id="tileRamSub">Checking…</span>
+          </span>
+          <span class="tile-arrow" data-icon="chevron"></span>
+        </button>
+        <button class="tile card" data-goto="cleanup">
+          <span class="tile-icon tint-purple"><span data-icon="broom"></span></span>
+          <span class="tile-body">
+            <span class="tile-label">Junk files</span>
+            <b id="tileJunk">—</b>
+            <span class="tile-sub" id="tileJunkSub">Scanning…</span>
+          </span>
+          <span class="tile-arrow" data-icon="chevron"></span>
+        </button>
+        <button class="tile card" data-goto="apps">
+          <span class="tile-icon tint-green"><span data-icon="grid"></span></span>
+          <span class="tile-body">
+            <span class="tile-label">Unused apps</span>
+            <b id="tileApps">—</b>
+            <span class="tile-sub" id="tileAppsSub">Checking…</span>
+          </span>
+          <span class="tile-arrow" data-icon="chevron"></span>
+        </button>
+        <button class="tile card" data-goto="files">
+          <span class="tile-icon tint-amber"><span data-icon="folder"></span></span>
+          <span class="tile-body">
+            <span class="tile-label">Your files</span>
+            <b id="tileFiles">—</b>
+            <span class="tile-sub" id="tileFilesSub">Scanning…</span>
+          </span>
+          <span class="tile-arrow" data-icon="chevron"></span>
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card pad">
+          <div class="card-head">
+            <h3>This PC</h3>
+            <span class="chip chip-muted" id="pcHost">—</span>
+          </div>
+          <div class="meter-block">
+            <div class="meter-top"><span>Storage</span><span class="muted" id="diskText">—</span></div>
+            <div class="meter"><i id="diskBar"></i></div>
+          </div>
+          <div class="meter-block">
+            <div class="meter-top"><span>Memory</span><span class="muted" id="memText">—</span></div>
+            <div class="meter"><i id="memBar" class="violet"></i></div>
+          </div>
+          <p class="footnote" id="pcFoot">—</p>
+        </div>
+
+        <div class="card pad">
+          <div class="card-head"><h3>Suggestions</h3><span class="chip chip-accent">Smart</span></div>
+          <div id="suggestions" class="suggest-list">
+            <div class="suggest skeleton-row"></div>
+            <div class="suggest skeleton-row"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== RAM =============================== -->
+    <section class="page" data-page="ram">
+      <div class="card pad ram-hero">
+        <div class="ram-ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="ramRingGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2f6bff"/>
+                <stop offset="100%" stop-color="#9b5cf6"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="100" cy="100" r="84"/>
+            <circle class="ring-progress" id="ramRing" cx="100" cy="100" r="84" stroke="url(#ramRingGrad)"/>
+          </svg>
+          <div class="ring-label"><b id="ramPct">—</b><span>used</span></div>
+        </div>
+        <div class="ram-info">
+          <span class="eyebrow">Physical memory</span>
+          <h2>Keep things light</h2>
+          <div class="ram-nums">
+            <div><span>In use</span><b id="ramUsed">—</b></div>
+            <div><span>Available</span><b id="ramFree">—</b></div>
+            <div><span>Total</span><b id="ramTotal">—</b></div>
+          </div>
+          <div class="ram-actions">
+            <button class="btn btn-primary" id="ramBoostBtn"><span data-icon="sparkle"></span>Boost memory</button>
+            <label class="switch-row" title="Asks Windows to purge cached standby memory">
+              <input type="checkbox" id="deepToggle">
+              <i class="switch"></i>
+              <span>Deep clean standby memory</span>
+            </label>
+          </div>
+          <p class="hint" id="deepHint">Trims background working sets. Apps stay open.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head pad-x">
+          <h3>Top memory users</h3>
+          <span class="muted small"><span class="live-dot"></span>Live</span>
+        </div>
+        <div id="procList" class="proc-list">
+          <div class="proc-row skeleton-row"></div>
+          <div class="proc-row skeleton-row"></div>
+          <div class="proc-row skeleton-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== APPS ============================== -->
+    <section class="page" data-page="apps">
+      <div class="apps-head">
+        <div>
+          <h2>Installed apps</h2>
+          <p class="muted" id="appsSub">Checking when your apps were last used…</p>
+        </div>
+        <div class="search">
+          <span data-icon="search"></span>
+          <input id="appSearch" type="search" placeholder="Search apps" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="filter-row" id="filterRow"></div>
+
+      <div class="list-tools">
+        <label class="checkrow">
+          <input type="checkbox" class="cbx" id="selectAll">
+          <span>Select all shown</span>
+        </label>
+        <div class="tools-right">
+          <button class="btn btn-soft sm" id="quickSelect">Select unused</button>
+          <label class="sortbox">Sort
+            <select id="sortSel">
+              <option value="size">Largest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p class="footnote footnote-top">Usage is inferred from Windows activity records. Command-line tools can look unused — check before removing, and restart as admin for the most complete history.</p>
+
+      <div id="appList" class="app-list"></div>
+      <div id="appsEmpty" class="empty" hidden>
+        <div class="empty-art"><span data-icon="check"></span></div>
+        <h3>Nothing here</h3>
+        <p class="muted">No apps match this filter.</p>
+      </div>
+
+      <div class="bulk-bar" id="appsBulk" hidden>
+        <div class="bulk-info"><b id="bulkCount">0 selected</b><span id="bulkSize" class="muted">—</span></div>
+        <div class="bulk-actions">
+          <button class="btn btn-ghost sm" id="bulkClear">Clear</button>
+          <button class="btn btn-danger sm" id="bulkUninstall"><span data-icon="trash"></span>Uninstall</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= FILES ============================= -->
+    <section class="page" data-page="files">
+      <div class="apps-head">
+        <div>
+          <h2>Your files</h2>
+          <p class="muted" id="filesSub">Scanning your personal folders…</p>
+        </div>
+        <div class="search">
+          <span data-icon="search"></span>
+          <input id="fileSearch" type="search" placeholder="Search files" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="scan-strip" id="fileScanStrip" hidden><i></i></div>
+
+      <div class="filter-row" id="fileFilters"></div>
+
+      <div class="list-tools">
+        <label class="checkrow">
+          <input type="checkbox" class="cbx" id="fileSelectAll">
+          <span>Select all shown</span>
+        </label>
+        <div class="tools-right">
+          <button class="btn btn-soft sm" id="fileQuickSelect">Select large files</button>
+          <label class="sortbox">Sort
+            <select id="fileSortSel">
+              <option value="size">Largest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p class="footnote footnote-top">Desktop, Documents, Downloads, Pictures, Videos and Music are scanned. Deleted files go to the Recycle Bin, so you can restore them.</p>
+
+      <div id="fileList" class="app-list"></div>
+      <div id="filesEmpty" class="empty" hidden>
+        <div class="empty-art"><span data-icon="folder"></span></div>
+        <h3>Nothing here</h3>
+        <p class="muted" id="filesEmptyText">No large or old files match this filter.</p>
+      </div>
+
+      <div class="bulk-bar" id="filesBulk" hidden>
+        <div class="bulk-info"><b id="fileBulkCount">0 files selected</b><span id="fileBulkSize" class="muted">—</span></div>
+        <div class="bulk-actions">
+          <button class="btn btn-ghost sm" id="fileBulkClear">Clear</button>
+          <button class="btn btn-danger sm" id="fileBulkDelete"><span data-icon="trash"></span>Recycle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CLEANUP ============================ -->
+    <section class="page" data-page="cleanup">
+      <div class="card pad clean-hero">
+        <div class="clean-figure">
+          <div class="clean-orb"><span data-icon="broom"></span></div>
+          <div>
+            <span class="eyebrow">Junk found</span>
+            <div class="clean-total" id="junkTotal">—</div>
+            <p class="muted" id="junkSub">Scanning your PC…</p>
+          </div>
+        </div>
+        <div class="clean-actions">
+          <button class="btn btn-soft" id="rescanBtn"><span data-icon="refresh"></span>Rescan</button>
+          <button class="btn btn-primary" id="cleanBtn" disabled>Clean selected</button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Recommended</h3>
+        <span class="muted small">Safe to remove</span>
+      </div>
+      <div id="junkSafe" class="stack"></div>
+
+      <div class="section-title">
+        <h3>Deep system clean</h3>
+        <span class="chip chip-warn">Advanced</span>
+      </div>
+      <div id="junkDeep" class="stack"></div>
+      <p class="footnote">Deep cleaning needs administrator rights for some items. Files younger than two minutes are skipped to avoid touching active installers.</p>
+
+      <div class="bulk-bar" id="cleanBulk" hidden>
+        <div class="bulk-info"><b id="cleanCount">0 categories</b><span id="cleanSize" class="muted">—</span></div>
+        <div class="bulk-actions">
+          <button class="btn btn-ghost sm" id="cleanClear">Clear</button>
+          <button class="btn btn-primary sm" id="cleanRun" disabled>Clean now</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>HyperClean <b id="verLabel">1.0</b></span>
+    <span class="dot-sep"></span>
+    <span>© 2026 rokasbutnorius</span>
+    <span class="dot-sep"></span>
+    <button class="linkbtn" id="licenseBtn" type="button">MIT License</button>
+    <span class="dot-sep"></span>
+    <button class="linkbtn" id="privacyBtn" type="button">Privacy</button>
+    <span class="dot-sep"></span>
+    <span>Local only</span>
+  </footer>
+</div>
+
+<!-- ============================== MODAL =============================== -->
+<div class="overlay" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">Confirm</h3>
+      <button class="icon-btn ghost" id="modalX" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<!-- =========================== PROGRESS ============================== -->
+<div class="overlay" id="progress" hidden>
+  <div class="modal progress-modal" role="dialog" aria-modal="true" aria-labelledby="progTitle">
+    <div class="prog-head">
+      <div class="spinner" id="progSpinner"><span></span></div>
+      <div>
+        <h3 id="progTitle">Working…</h3>
+        <p class="muted" id="progText">Please keep this window open.</p>
+      </div>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+    <div class="prog-meta"><span id="progCount"></span><span id="progPct"></span></div>
+    <div class="prog-log" id="progLog"></div>
+    <div class="modal-foot"><button class="btn btn-soft" id="progHide" hidden>Done</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

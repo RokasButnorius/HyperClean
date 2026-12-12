@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+build/payload/
+build/payload.zip
+build/python-cache/
+build/Uninstall.exe
+build/*.log
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
